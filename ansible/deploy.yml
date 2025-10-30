@@ -1,0 +1,46 @@
+---
+- name: Configure Web Server and Deploy Docker Container
+  hosts: webservers
+  become: yes
+  
+  tasks:
+    - name: Update system packages
+      yum:
+        name: '*'
+        state: latest
+        
+    - name: Install Docker
+      yum:
+        name: docker
+        state: present
+        
+    - name: Start Docker service
+      service:
+        name: docker
+        state: started
+        enabled: yes
+        
+    - name: Add ec2-user to docker group
+      user:
+        name: ec2-user
+        groups: docker
+        append: yes
+        
+    - name: Copy application files
+      copy:
+        src: ../docker/
+        dest: /home/ec2-user/docker/
+
+    - name: Build Docker image
+      command: docker build -t flask-app /home/ec2-user/docker/
+    
+    - name: Stop existing container if running
+      command: docker stop flask-container
+      ignore_errors: yes
+      
+    - name: Remove existing container
+      command: docker rm flask-container
+      ignore_errors: yes
+      
+    - name: Run Docker container
+      command: docker run -d --name flask-container -p 80:80 flask-app
